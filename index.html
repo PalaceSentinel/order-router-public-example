@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UR6/Ob0Y1Dqki7hYypq/Iw43NcbV4K7QCIJhi04nl+Y='; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>整单点单识别 · 试算演示</title>
+<style>
+  :root{color-scheme:light;--ink:#182122;--muted:#526365;--bg:#f3f7f5;--surface:#fff;--line:#ccd9d5;--accent:#055e50;--mint:#d9f3e8;--caution:#703d09;--warm:#fff0d9}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{width:min(64rem,100%);margin:auto;padding:clamp(1rem,4vw,2.5rem)}
+  h1,h2,p{margin:0}h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.13;margin:.45rem 0 .8rem;letter-spacing:-.035em}
+  h2{font-size:1.1rem;line-height:1.4}header{margin:.5rem 0 1.7rem;max-width:42rem}
+  .tag,.badge{display:inline-block;border-radius:99px;background:var(--mint);color:var(--accent);font-weight:700;font-size:.81rem;padding:.18rem .65rem}
+  .description,.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:1rem;align-items:start}
+  .card{background:var(--surface);border:1px solid var(--line);padding:clamp(.95rem,3vw,1.45rem);border-radius:1rem;min-width:0}
+  label{display:block;font-weight:700;margin-bottom:.35rem}textarea{display:block;width:100%;min-height:7.3rem;resize:vertical;padding:.7rem;border:1px solid #829795;border-radius:.65rem;font:inherit;color:var(--ink);background:#fbfdfc}
+  .help{font-size:.87rem;color:var(--muted);margin:.35rem 0 .7rem}button{font:inherit;cursor:pointer;font-weight:650;min-height:44px;border-radius:.65rem;padding:.45rem .7rem;border:1px solid var(--line);background:#f5faf8;color:var(--accent)}
+  button:hover{background:var(--mint)}button:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #006a59;outline-offset:2px}.examples{display:flex;flex-wrap:wrap;gap:.4rem;margin:.9rem 0}.primary{width:100%;background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#084a40}
+  #headline{font-size:clamp(1.15rem,3vw,1.6rem);font-weight:760;margin:.55rem 0 .3rem;line-height:1.35}#result[data-tone="warn"] .badge{background:var(--warm);color:var(--caution)}
+  #items,.menu{padding:0;margin:.55rem 0 0;list-style:none}#items li,.menu li{display:flex;gap:.7rem;justify-content:space-between;border-top:1px solid var(--line);padding:.55rem 0;overflow-wrap:anywhere}
+  #items li span:last-child,.menu li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}.info{margin-top:1rem}
+  details{margin-top:1rem}summary{cursor:pointer;font-weight:700;color:var(--accent)}details p{margin-top:.4rem}.small{font-size:.88rem}
+  @media(max-width:45rem){.grid{grid-template-columns:1fr}header{margin-bottom:1.15rem}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">公开演示 · 虚构菜单</span>
+    <h1>一句话点单，整单试算</h1>
+    <p class="description">能确定的整单在本地算；有一处拿不准，就把完整原话交给模拟识别器。识别器只选菜，金额和数量仍由程序核对。</p>
+  </header>
+  <div class="grid">
+    <section class="card" aria-labelledby="input-title">
+      <label for="order" id="input-title">输入一句点单</label>
+      <textarea id="order" maxlength="240" autocomplete="off" spellcheck="false" aria-describedby="input-help" placeholder="比如：二杯桃子茶，1份蜂蜜饼"></textarea>
+      <p class="help" id="input-help">数量或金额写在菜名前，用逗号分开。请勿输入个人或真实订单信息。</p>
+      <button class="primary" id="calculate" type="button">试算这句话</button>
+      <div class="examples" aria-label="一键试算的示例">
+        <button class="example" type="button" data-order="二杯桃子茶，1份蜂蜜饼">试试本地算</button>
+        <button class="example" type="button" data-order="一杯桃子查少冰，12元果干">试试整段识别</button>
+        <button class="example" type="button" data-order="一杯果干">试试不乱猜</button>
+      </div>
+      <p class="muted small">只在当前页面处理输入。不收集、不保存，不调用真实 AI，也不录音。</p>
+      <noscript><p class="help">请启用 JavaScript 后再试算。</p></noscript>
+    </section>
+    <section class="card" id="result" aria-label="试算结果" aria-live="polite" aria-atomic="true">
+      <span class="badge" id="route">等待输入</span>
+      <p id="headline">还没有试算结果</p>
+      <p id="explanation" class="muted">可以先点任意一个示例。</p>
+      <ul id="items" aria-label="订单明细" hidden></ul>
+    </section>
+  </div>
+  <section class="card info" aria-labelledby="menu-title">
+    <h2 id="menu-title">演示菜单</h2>
+    <ul class="menu">
+      <li><span>桃子茶</span><span>¥5.50 / 杯</span></li>
+      <li><span>蜂蜜饼</span><span>¥4.25 / 份</span></li>
+      <li><span>果干</span><span>按指定金额</span></li>
+    </ul>
+    <details>
+      <summary>怎么看懂这三个例子？</summary>
+      <p class="small muted">「二杯桃子茶，1份蜂蜜饼」整单明确，直接算出 ¥15.25。「一杯桃子查少冰，12元果干」演示将整段交给识别器，模拟结果只把「桃子查」认成桃子茶，保留「少冰」和 12 元。「一杯果干」的单位不符合菜单规则，要核对，不出总价。</p>
+      <p class="small muted">模拟识别器只对那条固定示例返回结果，并不能猜其他近音词。开发者可以在 <code>order.mjs</code> 查看整单路由和金额校验。</p>
+    </details>
+  </section>
+</main>
+<script type="module">
+import {createOrderRouter,demoResolver} from './order.mjs';
+const get = id => document.getElementById(id);
+const order = get('order'), result = get('result'), items = get('items');
+const route = get('route'), headline = get('headline'), explanation = get('explanation');
+const router = createOrderRouter(demoResolver);
+const money = cents => `¥${(cents / 100).toFixed(2)}`;
+function show(tone,badge,title,detail,lines=[]) {
+  result.dataset.tone = tone;
+  route.textContent = badge;
+  headline.textContent = title;
+  explanation.textContent = detail;
+  items.replaceChildren(...lines.map(line => {
+    const row = document.createElement('li');
+    const label = document.createElement('span'), value = document.createElement('span');
+    label.textContent = line.note ? `${line.name}（${line.note}）` : line.name;
+    value.textContent = money(line.cents);
+    row.append(label,value);
+    return row;
+  }));
+  items.hidden = !lines.length;
+}
+async function calculate() {
+  const answer = await router.submit(order.value);
+  if (answer.status === 'stale') return;
+  if (answer.status === 'empty') return show('warn','没有输入','请写一句点单','也可以先点一键示例。');
+  if (answer.status === 'blocked') return show('warn','未处理','请检查输入','只输入演示菜单的点单文字，别填个人信息。');
+  if (answer.status !== 'ok') return show('warn','需要核对','暂不计算总价','有菜名、单位或格式无法确认。修改后再试，示例不会猜一个价格。');
+  const simulated = answer.mode === 'whole-fallback';
+  show('good',simulated ? '整段识别（模拟）' : '本地算价',`合计 ${money(answer.totalCents)}`,simulated ? '整段原话交给模拟识别器一次；金额、数量和备注都由本地核对。' : '整单都能按菜单明确计价；没有调用模拟识别器。',answer.items);
+}
+get('calculate').addEventListener('click',calculate);
+for (const button of document.querySelectorAll('.example')) button.addEventListener('click',() => {
+  order.value = button.dataset.order;
+  void calculate();
+});
+order.addEventListener('input',() => {
+  router.cancel();
+  show('idle','等待试算','输入已更新','点击「试算这句话」查看新结果。');
+});
+</script>
+</body>
+</html>
